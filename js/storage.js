@@ -2,7 +2,6 @@ const STORAGE_KEY = 'udemy_study_tracker_v2';
 const CUSTOM_PURPOSES_KEY = 'udemy_study_custom_tags_v2';
 const CUSTOM_GENRES_KEY = 'udemy_study_custom_genres_v2';
 
-// プリセットのジャンルタグ
 export const DEFAULT_GENRE_TAGS = [
   'JavaScript',
   'Node.js',
@@ -16,7 +15,6 @@ export const DEFAULT_GENRE_TAGS = [
   'デザイン'
 ];
 
-// プリセットの視聴目的タグ
 export const DEFAULT_PURPOSE_TAGS = [
   '基礎固め',
   '実務ですぐ使う',
@@ -27,12 +25,12 @@ export const DEFAULT_PURPOSE_TAGS = [
   '教養・トレンド把握'
 ];
 
-// 初回起動時のサンプルデータ
 const INITIAL_COURSES = [
   {
     id: 'sample-1',
     title: '【サンプル】モダンJavaScript & Node.js Web開発講座',
     url: 'https://www.udemy.com/',
+    priority: 'high',
     genres: ['JavaScript', 'Node.js'],
     purposes: ['基礎固め', 'アプリ・作品制作'],
     totalMinutes: 600,
@@ -51,9 +49,14 @@ const INITIAL_COURSES = [
         createdAt: '2026/12/01 14:30'
       }
     ],
+    createdAt: Date.now(),
     updatedAt: Date.now()
   }
 ];
+
+function normalizePriority(val) {
+  return ['high', 'medium', 'low'].includes(val) ? val : 'medium';
+}
 
 export function loadCourses() {
   try {
@@ -65,7 +68,10 @@ export function loadCourses() {
     const parsed = JSON.parse(raw);
     return parsed.map(c => ({
       ...c,
-      genres: Array.isArray(c.genres) ? c.genres : []
+      priority: normalizePriority(c.priority),
+      genres: Array.isArray(c.genres) ? c.genres : [],
+      purposes: Array.isArray(c.purposes) ? c.purposes : [],
+      createdAt: c.createdAt || c.updatedAt || Date.now()
     }));
   } catch (e) {
     console.error('Failed to load courses:', e);
@@ -121,7 +127,6 @@ export function addCustomPurposeTag(tag) {
   return loadPurposeTags();
 }
 
-// セクション配列の自動生成・リサイズ
 export function buildSections(count, existingSections = []) {
   const num = Math.max(0, Math.min(200, Number(count) || 0));
   const result = [];
@@ -139,11 +144,10 @@ export function buildSections(count, existingSections = []) {
   return result;
 }
 
-// JSONエクスポート
 export function exportCoursesToJson(courses) {
   const payload = {
     app: 'UdemyStudyTracker',
-    version: 3,
+    version: 4,
     exportedAt: new Date().toISOString(),
     courses
   };
@@ -157,7 +161,6 @@ export function exportCoursesToJson(courses) {
   URL.revokeObjectURL(url);
 }
 
-// JSONインポート解析
 export function parseImportedJson(fileText) {
   const parsed = JSON.parse(fileText);
   const list = Array.isArray(parsed) ? parsed : parsed.courses;
@@ -168,6 +171,7 @@ export function parseImportedJson(fileText) {
     id: item.id || `imported-${Date.now()}-${idx}`,
     title: String(item.title || '無題の講座'),
     url: String(item.url || ''),
+    priority: normalizePriority(item.priority),
     genres: Array.isArray(item.genres) ? item.genres : [],
     purposes: Array.isArray(item.purposes) ? item.purposes : [],
     totalMinutes: Math.max(0, Number(item.totalMinutes) || 0),
@@ -176,6 +180,7 @@ export function parseImportedJson(fileText) {
     watchedLectures: Math.max(0, Number(item.watchedLectures) || 0),
     sections: Array.isArray(item.sections) ? item.sections : [],
     memos: Array.isArray(item.memos) ? item.memos : [],
+    createdAt: item.createdAt || Date.now(),
     updatedAt: item.updatedAt || Date.now()
   }));
 }

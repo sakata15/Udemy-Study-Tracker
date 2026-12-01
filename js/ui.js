@@ -1,3 +1,9 @@
+const PRIORITY_META = {
+  high: { label: '🔥 優先度: 高', className: 'high', rank: 3 },
+  medium: { label: '🌸 優先度: 中', className: 'medium', rank: 2 },
+  low: { label: '🌿 優先度: 低', className: 'low', rank: 1 }
+};
+
 export function formatMinutes(mins) {
   const m = Math.max(0, Math.round(mins));
   const h = Math.floor(m / 60);
@@ -37,7 +43,6 @@ export function renderSummary(container, courses) {
   `;
 }
 
-// ジャンル絞り込みセレクトボックスの更新
 export function renderGenreFilterOptions(selectEl, courses, currentGenre) {
   const usedGenres = new Set();
   courses.forEach(c => (c.genres || []).forEach(g => usedGenres.add(g)));
@@ -51,8 +56,8 @@ export function renderGenreFilterOptions(selectEl, courses, currentGenre) {
   selectEl.innerHTML = options.join('');
 }
 
-// 講座カード一覧の描画
-export function renderCourseList(container, courses, statusFilter, genreFilter) {
+// 講座カード一覧の描画（絞り込み＋並び替え対応）
+export function renderCourseList(container, courses, statusFilter, genreFilter, sortBy) {
   const filtered = courses.filter(course => {
     const { isCompleted } = calcProgress(course);
     if (statusFilter === 'completed' && !isCompleted) return false;
@@ -61,7 +66,23 @@ export function renderCourseList(container, courses, statusFilter, genreFilter) 
     return true;
   });
 
-  if (filtered.length === 0) {
+  // 並び替えロジック
+  const sorted = [...filtered];
+  if (sortBy === 'priority') {
+    sorted.sort((a, b) => {
+      const rankA = PRIORITY_META[a.priority || 'medium'].rank;
+      const rankB = PRIORITY_META[b.priority || 'medium'].rank;
+      return rankB - rankA;
+    });
+  } else if (sortBy === 'progress-desc') {
+    sorted.sort((a, b) => calcProgress(b).percent - calcProgress(a).percent);
+  } else if (sortBy === 'remain-asc') {
+    sorted.sort((a, b) => calcProgress(a).remainMinutes - calcProgress(b).remainMinutes);
+  } else if (sortBy === 'newest') {
+    sorted.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  }
+
+  if (sorted.length === 0) {
     container.innerHTML = `
       <div class="empty-state">
         <p>該当する講座がありません。「＋ 講座を追加」から登録するか、絞り込みを変更してください🌸</p>
@@ -70,9 +91,12 @@ export function renderCourseList(container, courses, statusFilter, genreFilter) 
     return;
   }
 
-  container.innerHTML = filtered.map(course => {
+  const isManualSort = sortBy === 'manual';
+
+  container.innerHTML = sorted.map((course, idx) => {
     const { percent, remainMinutes, remainLectures, isCompleted } = calcProgress(course);
     const doneSections = course.sections.filter(s => s.done).length;
+    const prio = PRIORITY_META[course.priority || 'medium'];
 
     const genreHtml = (course.genres && course.genres.length > 0)
       ? `<div class="tag-group">${course.genres.map(g => `<span class="genre-badge">💻 ${escapeHtml(g)}</span>`).join('')}</div>`
@@ -82,8 +106,21 @@ export function renderCourseList(container, courses, statusFilter, genreFilter) 
       ? course.purposes.map(p => `<span class="purpose-badge"># ${escapeHtml(p)}</span>`).join('')
       : `<span class="purpose-badge" style="opacity:0.6;">目的未設定</span>`;
 
+    // 手動並び替え時のみ上下移動ボタンを表示
+    const reorderHtml = isManualSort ? `
+      <div class="reorder-controls" title="表示順を入れ替え">
+        <button type="button" class="reorder-btn" data-action="move-up" ${idx === 0 ? 'disabled' : ''} aria-label="上へ移動">↑</button>
+        <button type="button" class="reorder-btn" data-action="move-down" ${idx === sorted.length - 1 ? 'disabled' : ''} aria-label="下へ移動">↓</button>
+      </div>
+    ` : '';
+
     return `
-      <article class="course-card" data-id="${course.id}">
+      <article class="course-card ${prio.className === 'high' ? 'priority-high' : ''}" data-id="${course.id}">
+        <div class="card-meta-header">
+          <span class="priority-badge ${prio.className}">${prio.label}</span>
+          ${reorderHtml}
+        </div>
+
         <div class="card-top">
           <h3 class="course-title" data-action="detail">${escapeHtml(course.title)}</h3>
           <div class="card-menu">
@@ -143,7 +180,6 @@ export function renderCourseList(container, courses, statusFilter, genreFilter) 
   }).join('');
 }
 
-// タグセレクター共通描画（ジャンル・目的の両方に対応）
 export function renderTagSelector(container, allTags, selectedTags, extraClass = '') {
   container.innerHTML = allTags.map(tag => {
     const isSelected = selectedTags.includes(tag);

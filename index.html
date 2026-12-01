@@ -31,9 +31,18 @@
     <section class="control-bar">
       <div class="stats-summary" id="stats-summary"></div>
       <div class="filter-controls">
+        <select id="sort-select" class="genre-select" aria-label="並び替え">
+          <option value="manual">↕ 手動（自由並び替え）</option>
+          <option value="priority">🔥 優先度が高い順</option>
+          <option value="progress-desc">📈 進捗率が高い順</option>
+          <option value="remain-asc">⏱ 残り時間が少ない順</option>
+          <option value="newest">🆕 新しく追加した順</option>
+        </select>
+
         <select id="genre-filter-select" class="genre-select" aria-label="ジャンルで絞り込み">
           <option value="all">すべてのジャンル</option>
         </select>
+
         <div class="filter-tabs" role="tablist">
           <button class="tab-btn active" data-filter="all">すべて</button>
           <button class="tab-btn" data-filter="in-progress">学習中</button>
@@ -65,6 +74,16 @@
         <div class="form-group">
           <label for="course-url">Udemy URL（任意）</label>
           <input type="url" id="course-url" placeholder="https://www.udemy.com/course/...">
+        </div>
+
+        <!-- 優先度選択 -->
+        <div class="form-group">
+          <label>優先度</label>
+          <div id="priority-selector" class="priority-selector">
+            <button type="button" class="priority-option" data-priority="high">🔥 高（最優先）</button>
+            <button type="button" class="priority-option selected" data-priority="medium">🌸 中（通常）</button>
+            <button type="button" class="priority-option" data-priority="low">🌿 低（時間がある時）</button>
+          </div>
         </div>
 
         <!-- ジャンル（タップ選択式） -->

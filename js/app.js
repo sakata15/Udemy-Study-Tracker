@@ -20,17 +20,27 @@ import {
 let courses = loadCourses();
 let currentStatusFilter = 'all';
 let currentGenreFilter = 'all';
+let currentSortBy = 'manual';
+let selectedPriority = 'medium';
 let selectedGenres = [];
 let selectedPurposes = [];
 let activeDetailCourseId = null;
 
 // DOM要素
 const summaryEl = document.getElementById('stats-summary');
+const sortSelectEl = document.getElementById('sort-select');
 const genreFilterSelectEl = document.getElementById('genre-filter-select');
 const courseListEl = document.getElementById('course-list');
 const courseForm = document.getElementById('course-form');
+const prioritySelectorEl = document.getElementById('priority-selector');
 const genreSelectorEl = document.getElementById('genre-tag-selector');
 const purposeSelectorEl = document.getElementById('purpose-tag-selector');
+
+function updatePrioritySelectorUI() {
+  prioritySelectorEl.querySelectorAll('.priority-option').forEach(btn => {
+    btn.classList.toggle('selected', btn.dataset.priority === selectedPriority);
+  });
+}
 
 function refresh() {
   saveCourses(courses);
@@ -40,7 +50,7 @@ function refresh() {
     currentGenreFilter = 'all';
     genreFilterSelectEl.value = 'all';
   }
-  renderCourseList(courseListEl, courses, currentStatusFilter, currentGenreFilter);
+  renderCourseList(courseListEl, courses, currentStatusFilter, currentGenreFilter, currentSortBy);
 }
 
 function showToast(message) {
@@ -59,10 +69,16 @@ function closeModal(id) {
   document.getElementById(id).classList.add('hidden');
 }
 
+// 並び替え変更
+sortSelectEl.addEventListener('change', e => {
+  currentSortBy = e.target.value;
+  renderCourseList(courseListEl, courses, currentStatusFilter, currentGenreFilter, currentSortBy);
+});
+
 // ジャンル絞り込み変更
 genreFilterSelectEl.addEventListener('change', e => {
   currentGenreFilter = e.target.value;
-  renderCourseList(courseListEl, courses, currentStatusFilter, currentGenreFilter);
+  renderCourseList(courseListEl, courses, currentStatusFilter, currentGenreFilter, currentSortBy);
 });
 
 // ステータスフィルタータブ切替
@@ -71,7 +87,7 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     currentStatusFilter = btn.dataset.filter;
-    renderCourseList(courseListEl, courses, currentStatusFilter, currentGenreFilter);
+    renderCourseList(courseListEl, courses, currentStatusFilter, currentGenreFilter, currentSortBy);
   });
 });
 
@@ -89,11 +105,21 @@ document.getElementById('btn-new-course').addEventListener('click', () => {
   document.getElementById('total-mins').value = 0;
   document.getElementById('total-lectures').value = 30;
   document.getElementById('total-sections').value = '';
+  selectedPriority = 'medium';
   selectedGenres = [];
   selectedPurposes = [];
+  updatePrioritySelectorUI();
   renderTagSelector(genreSelectorEl, loadGenreTags(), selectedGenres, 'genre-style');
   renderTagSelector(purposeSelectorEl, loadPurposeTags(), selectedPurposes);
   openModal('course-modal');
+});
+
+// 優先度ボタン選択
+prioritySelectorEl.addEventListener('click', e => {
+  const btn = e.target.closest('.priority-option');
+  if (!btn) return;
+  selectedPriority = btn.dataset.priority;
+  updatePrioritySelectorUI();
 });
 
 // ジャンルタグの選択トグル
@@ -172,6 +198,7 @@ courseForm.addEventListener('submit', e => {
         ...existing,
         title,
         url,
+        priority: selectedPriority,
         genres: [...selectedGenres],
         purposes: [...selectedPurposes],
         totalMinutes,
@@ -182,10 +209,12 @@ courseForm.addEventListener('submit', e => {
     }
     showToast('講座情報を更新しました');
   } else {
+    const now = Date.now();
     const newCourse = {
-      id: `course-${Date.now()}`,
+      id: `course-${now}`,
       title,
       url,
+      priority: selectedPriority,
       genres: [...selectedGenres],
       purposes: [...selectedPurposes],
       totalMinutes,
@@ -194,7 +223,8 @@ courseForm.addEventListener('submit', e => {
       watchedLectures: 0,
       sections: buildSections(sectionCountInput, []),
       memos: [],
-      updatedAt: Date.now()
+      createdAt: now,
+      updatedAt: now
     };
     courses.unshift(newCourse);
     showToast('新しい講座を追加しました🌸');
@@ -203,6 +233,22 @@ courseForm.addEventListener('submit', e => {
   closeModal('course-modal');
   refresh();
 });
+
+// 手動並び替えヘルパー（絞り込み表示中の隣接カードと位置を交換）
+function swapCoursePosition(courseId, direction) {
+  const visibleCards = Array.from(courseListEl.querySelectorAll('.course-card'));
+  const visibleIdx = visibleCards.findIndex(el => el.dataset.id === courseId);
+  const targetVisibleIdx = visibleIdx + direction;
+  if (visibleIdx === -1 || targetVisibleIdx < 0 || targetVisibleIdx >= visibleCards.length) return;
+
+  const targetId = visibleCards[targetVisibleIdx].dataset.id;
+  const idxA = courses.findIndex(c => c.id === courseId);
+  const idxB = courses.findIndex(c => c.id === targetId);
+  if (idxA === -1 || idxB === -1) return;
+
+  [courses[idxA], courses[idxB]] = [courses[idxB], courses[idxA]];
+  refresh();
+}
 
 // カード内の各種アクション
 courseListEl.addEventListener('click', e => {
@@ -213,6 +259,16 @@ courseListEl.addEventListener('click', e => {
   if (!course) return;
 
   const action = actionEl.dataset.action;
+
+  if (action === 'move-up') {
+    swapCoursePosition(course.id, -1);
+    return;
+  }
+
+  if (action === 'move-down') {
+    swapCoursePosition(course.id, 1);
+    return;
+  }
 
   if (action === 'log-custom') {
     const minsInput = card.querySelector('.input-add-mins');
@@ -248,8 +304,10 @@ courseListEl.addEventListener('click', e => {
     document.getElementById('total-mins').value = course.totalMinutes % 60;
     document.getElementById('total-lectures').value = course.totalLectures;
     document.getElementById('total-sections').value = course.sections.length || '';
+    selectedPriority = course.priority || 'medium';
     selectedGenres = [...(course.genres || [])];
     selectedPurposes = [...course.purposes];
+    updatePrioritySelectorUI();
     renderTagSelector(genreSelectorEl, loadGenreTags(), selectedGenres, 'genre-style');
     renderTagSelector(purposeSelectorEl, loadPurposeTags(), selectedPurposes);
     openModal('course-modal');

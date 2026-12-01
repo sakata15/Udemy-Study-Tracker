@@ -11,10 +11,23 @@
   --primary-light: #faeef1;
   --accent: #a65c72;
 
-  /* ジャンルバッジ用の落ち着いたモーヴピンク */
+  /* ジャンルバッジ用 */
   --genre-bg: #f3e6ef;
   --genre-text: #7d476c;
   --genre-border: #dfc7d8;
+
+  /* 優先度バッジ用 */
+  --prio-high-bg: #fde8ec;
+  --prio-high-text: #b83b56;
+  --prio-high-border: #f3bcc8;
+
+  --prio-med-bg: #f9eff2;
+  --prio-med-text: #945668;
+  --prio-med-border: #e6ccd3;
+
+  --prio-low-bg: #f2f5f3;
+  --prio-low-text: #5c7568;
+  --prio-low-border: #d5e0da;
 
   --text-main: #3d2c31;
   --text-sub: #7a6369;
@@ -137,15 +150,21 @@ body {
 .icon-btn {
   background: transparent;
   border: none;
-  font-size: 1.1rem;
+  font-size: 1rem;
   color: var(--text-sub);
   cursor: pointer;
-  padding: 4px 8px;
+  padding: 4px 7px;
   border-radius: var(--radius-sm);
 }
 
-.icon-btn:hover {
+.icon-btn:hover:not(:disabled) {
   background: var(--bg-soft);
+  color: var(--primary);
+}
+
+.icon-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
 }
 
 /* メインコンテナ */
@@ -197,7 +216,7 @@ body {
   border: 1px solid var(--border-color);
   background: #fff;
   color: var(--text-main);
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
   outline: none;
@@ -253,6 +272,76 @@ body {
 
 .course-card:hover {
   transform: translateY(-2px);
+}
+
+/* 優先度「高」のカード強調 */
+.course-card.priority-high {
+  border-left: 5px solid var(--primary);
+}
+
+.card-meta-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.priority-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.priority-badge.high {
+  background: var(--prio-high-bg);
+  color: var(--prio-high-text);
+  border: 1px solid var(--prio-high-border);
+}
+
+.priority-badge.medium {
+  background: var(--prio-med-bg);
+  color: var(--prio-med-text);
+  border: 1px solid var(--prio-med-border);
+}
+
+.priority-badge.low {
+  background: var(--prio-low-bg);
+  color: var(--prio-low-text);
+  border: 1px solid var(--prio-low-border);
+}
+
+.reorder-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--bg-main);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 1px 3px;
+}
+
+.reorder-btn {
+  background: transparent;
+  border: none;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--accent);
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.reorder-btn:hover:not(:disabled) {
+  background: var(--bg-tag);
+}
+
+.reorder-btn:disabled {
+  opacity: 0.28;
+  cursor: default;
 }
 
 .card-top {
@@ -416,6 +505,43 @@ body {
   justify-content: space-between;
   align-items: center;
   margin-top: auto;
+}
+
+/* 優先度選択ボタン（モーダル内） */
+.priority-selector {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.priority-option {
+  border: 1px solid var(--border-color);
+  background: #fff;
+  color: var(--text-sub);
+  padding: 8px 6px;
+  border-radius: var(--radius-md);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.priority-option.selected[data-priority="high"] {
+  background: var(--prio-high-bg);
+  color: var(--prio-high-text);
+  border-color: var(--prio-high-text);
+}
+
+.priority-option.selected[data-priority="medium"] {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+.priority-option.selected[data-priority="low"] {
+  background: var(--prio-low-bg);
+  color: var(--prio-low-text);
+  border-color: var(--prio-low-text);
 }
 
 /* タグ選択UI（モーダル内） */
@@ -694,7 +820,8 @@ textarea:focus {
 }
 
 @media (max-width: 600px) {
-  .form-grid-3 {
+  .form-grid-3,
+  .priority-selector {
     grid-template-columns: 1fr;
   }
   .header-inner {
