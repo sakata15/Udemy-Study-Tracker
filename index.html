@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#c96b84">
+  <title>Udemy Study Tracker</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-icon">🎀</span>
+        <h1>Udemy Study Tracker</h1>
+      </div>
+      <div class="header-actions">
+        <button id="btn-data-modal" class="btn btn-outline" type="button">
+          💾 データ管理
+        </button>
+        <button id="btn-new-course" class="btn btn-primary" type="button">
+          ＋ 講座を追加
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- サマリー＆フィルターバー -->
+    <section class="control-bar">
+      <div class="stats-summary" id="stats-summary"></div>
+      <div class="filter-controls">
+        <select id="sort-select" class="genre-select" aria-label="並び替え">
+          <option value="manual">↕ 手動（自由並び替え）</option>
+          <option value="priority">🔥 優先度が高い順</option>
+          <option value="progress-desc">📈 進捗率が高い順</option>
+          <option value="remain-asc">⏱ 残り時間が少ない順</option>
+          <option value="newest">🆕 新しく追加した順</option>
+        </select>
+
+        <select id="genre-filter-select" class="genre-select" aria-label="ジャンルで絞り込み">
+          <option value="all">すべてのジャンル</option>
+        </select>
+
+        <div class="filter-tabs" role="tablist">
+          <button class="tab-btn active" data-filter="all">すべて</button>
+          <button class="tab-btn" data-filter="in-progress">学習中</button>
+          <button class="tab-btn" data-filter="completed">完了済み</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 講座一覧グリッド -->
+    <section id="course-list" class="course-grid"></section>
+  </main>
+
+  <!-- 講座追加・編集モーダル -->
+  <div id="course-modal" class="modal hidden" aria-hidden="true">
+    <div class="modal-backdrop" data-close-modal="course-modal"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="course-modal-title">新しい講座を登録</h2>
+        <button class="icon-btn" data-close-modal="course-modal">✕</button>
+      </div>
+      <form id="course-form" class="modal-body">
+        <input type="hidden" id="course-id">
+
+        <div class="form-group">
+          <label for="course-title">講座タイトル <span class="req">*</span></label>
+          <input type="text" id="course-title" placeholder="例: 【2026年最新】Node.js & Express 実践開発" required>
+        </div>
+
+        <div class="form-group">
+          <label for="course-url">Udemy URL（任意）</label>
+          <input type="url" id="course-url" placeholder="https://www.udemy.com/course/...">
+        </div>
+
+        <!-- 優先度選択 -->
+        <div class="form-group">
+          <label>優先度</label>
+          <div id="priority-selector" class="priority-selector">
+            <button type="button" class="priority-option" data-priority="high">🔥 高（最優先）</button>
+            <button type="button" class="priority-option selected" data-priority="medium">🌸 中（通常）</button>
+            <button type="button" class="priority-option" data-priority="low">🌿 低（時間がある時）</button>
+          </div>
+        </div>
+
+        <!-- ジャンル（タップ選択式） -->
+        <div class="form-group">
+          <label>ジャンル・技術（タップで選択・複数可）</label>
+          <div id="genre-tag-selector" class="tag-selector"></div>
+          <div class="custom-tag-row">
+            <input type="text" id="custom-genre-input" placeholder="例: Docker, AWS, Figma など...">
+            <button type="button" id="btn-add-genre" class="btn btn-sm btn-outline">追加</button>
+          </div>
+        </div>
+
+        <!-- 視聴目的（タップ選択式） -->
+        <div class="form-group">
+          <label>視聴目的（タップで選択・複数可）</label>
+          <div id="purpose-tag-selector" class="tag-selector"></div>
+          <div class="custom-tag-row">
+            <input type="text" id="custom-purpose-input" placeholder="自由な目的タグを追加...">
+            <button type="button" id="btn-add-purpose" class="btn btn-sm btn-outline">追加</button>
+          </div>
+        </div>
+
+        <!-- ボリューム設定 -->
+        <div class="form-grid-3">
+          <div class="form-group">
+            <label for="total-hours">総時間（時間）</label>
+            <input type="number" id="total-hours" min="0" step="1" value="10">
+          </div>
+          <div class="form-group">
+            <label for="total-mins">総時間（分）</label>
+            <input type="number" id="total-mins" min="0" max="59" step="1" value="0">
+          </div>
+          <div class="form-group">
+            <label for="total-lectures">総レクチャー数</label>
+            <input type="number" id="total-lectures" min="1" step="1" value="50">
+          </div>
+        </div>
+
+        <!-- セクション自動生成 -->
+        <div class="form-group section-gen-box">
+          <label for="total-sections">総セクション数（自動で「セクション1〜N」を作成）</label>
+          <div class="section-gen-row">
+            <input type="number" id="total-sections" min="0" max="200" placeholder="例: 12">
+            <span class="help-text">※編集時は既存のチェック状態を維持したまま増減できます</span>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close-modal="course-modal">キャンセル</button>
+          <button type="submit" class="btn btn-primary">保存する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 講座詳細・セクション＆メモモーダル -->
+  <div id="detail-modal" class="modal hidden" aria-hidden="true">
+    <div class="modal-backdrop" data-close-modal="detail-modal"></div>
+    <div class="modal-content modal-lg">
+      <div class="modal-header">
+        <h2 id="detail-title">講座詳細</h2>
+        <button class="icon-btn" data-close-modal="detail-modal">✕</button>
+      </div>
+      <div class="modal-body" id="detail-body"></div>
+    </div>
+  </div>
+
+  <!-- JSONエクスポート・インポートモーダル -->
+  <div id="data-modal" class="modal hidden" aria-hidden="true">
+    <div class="modal-backdrop" data-close-modal="data-modal"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>データのバックアップ・復元 (JSON)</h2>
+        <button class="icon-btn" data-close-modal="data-modal">✕</button>
+      </div>
+      <div class="modal-body data-modal-body">
+        <div class="data-card">
+          <h3>📤 JSONエクスポート</h3>
+          <p>現在の講座データ・進捗・メモをJSONファイルとして保存します。</p>
+          <button id="btn-export-json" class="btn btn-primary" type="button">JSONをダウンロード</button>
+        </div>
+
+        <div class="data-card">
+          <h3>📥 JSONインポート</h3>
+          <p>保存したJSONファイルを読み込みます。</p>
+          <div class="import-mode">
+            <label><input type="radio" name="import-mode" value="merge" checked> 既存データに追加・更新（マージ）</label>
+            <label><input type="radio" name="import-mode" value="replace"> すべて上書きして復元</label>
+          </div>
+          <input type="file" id="import-file-input" accept=".json,application/json" class="file-input">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
