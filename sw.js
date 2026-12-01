@@ -1,41 +1,39 @@
-const CACHE_NAME = 'udemy-tracker-auto-cache';
+const CACHE_NAME = 'pink-todo-pwa-v16';
 const ASSETS = [
   './',
   './index.html',
-  './css/style.css',
-  './js/app.js',
-  './js/storage.js',
-  './js/ui.js',
+  './style.css',
+  './app.js',
   './manifest.json'
 ];
 
-// インストール時に最低限のファイルをキャッシュし、待機せず即座に有効化
-self.addEventListener('install', event => {
+// インストール時に即座に新しいService Workerを有効化
+self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
   );
 });
 
-// 古いバージョンのキャッシュがあれば自動削除して制御を引き継ぐ
-self.addEventListener('activate', event => {
+// 古いバージョンのキャッシュを自動削除
+self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key)))
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+      )
     ).then(() => self.clients.claim())
   );
 });
 
-// ネットワーク優先（オンラインなら常に最新を取得＆キャッシュ更新、オフライン時のみキャッシュを使用）
-self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET') return;
-
+// ネットワーク優先（オンライン時は常に最新を取得し、オフライン時のみキャッシュを使用）
+self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(event.request)
-      .then(networkResponse => {
-        const cloned = networkResponse.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put(event.request, cloned));
-        return networkResponse;
+      .then((response) => {
+        const resClone = response.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, resClone));
+        return response;
       })
       .catch(() => caches.match(event.request))
   );

@@ -3,184 +3,344 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#c96b84">
-  <title>Udemy Study Tracker</title>
+  <title>To Do リスト</title>
+  
+  <!-- PWA設定 -->
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="css/style.css">
+  <meta name="theme-color" content="#fdfafb">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%23d48c99'/%3E%3Cpath d='M160 264l64 64 128-144' fill='none' stroke='%23ffffff' stroke-width='44' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+
+  <!-- Tailwind CSS & フォント -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- 外部CSS -->
+  <link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <header class="app-header">
-    <div class="header-inner">
-      <div class="brand">
-        <span class="brand-icon">🎀</span>
-        <h1>Udemy Study Tracker</h1>
+<body class="min-h-screen py-8 px-4 sm:px-6 lg:px-8 antialiased selection:bg-[#f4d7dd] selection:text-[#8f525e]">
+
+  <div class="max-w-2xl mx-auto">
+    <!-- ヘッダー＆進捗エリア -->
+    <header class="mb-6">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-stone-700 flex items-center gap-2.5">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-[#e2a3af] to-[#ce8291] text-white shadow-sm shadow-[#e2a3af]/40">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+              </svg>
+            </span>
+            タスク管理
+          </h1>
+          <p id="current-date" class="text-sm text-stone-400 mt-1"></p>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <!-- 通知トグルボタン -->
+          <button type="button" id="notification-toggle-btn" title="期限通知のON/OFF"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border transition cursor-pointer bg-white text-stone-500 border-[#ebd5da] hover:bg-[#faeff1]">
+            <svg id="notif-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
+            </svg>
+            <span id="notif-label">通知OFF</span>
+          </button>
+
+          <div class="text-right">
+            <span id="progress-percentage" class="text-2xl font-bold text-[#c77988]">0%</span>
+            <p id="progress-label" class="text-xs text-stone-400">全体の完了率</p>
+          </div>
+        </div>
       </div>
-      <div class="header-actions">
-        <button id="btn-data-modal" class="btn btn-outline" type="button">
-          💾 データ管理
+
+      <!-- 進捗カード -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm shadow-[#e6cfd4]/40 border border-[#f2e2e5]">
+        <div class="flex justify-between text-xs font-medium text-stone-500 mb-2">
+          <span id="progress-scope-title">全体のタスク達成度</span>
+          <span id="progress-count">0 / 0 完了</span>
+        </div>
+        <div class="w-full bg-[#f7ecef] rounded-full h-2.5 overflow-hidden">
+          <div id="progress-bar" class="bg-gradient-to-r from-[#e5adb8] to-[#cf8291] h-2.5 rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- グループ切り替えタブバー -->
+    <div class="mb-5 flex items-center gap-2">
+      <div id="group-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 flex-1">
+        <!-- JSで動的にグループタブを生成 -->
+      </div>
+      <button type="button" id="open-group-modal-btn" title="グループを追加・管理" class="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium text-[#b56a78] bg-[#f8eff1] hover:bg-[#f2e1e5] border border-[#ebd5da] transition cursor-pointer">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+        </svg>
+        <span class="hidden sm:inline">グループ</span>
+      </button>
+    </div>
+
+    <!-- 新規タスク追加フォーム -->
+    <form id="todo-form" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm shadow-[#e6cfd4]/40 border border-[#f2e2e5] mb-6 transition-all focus-within:border-[#dfa4b0] focus-within:ring-4 focus-within:ring-[#f4d7dd]/40">
+      <div class="flex flex-col gap-3">
+        <input type="text" id="todo-input" placeholder="新しいタスクを入力..." required autocomplete="off"
+          class="w-full text-base sm:text-lg font-medium text-stone-700 placeholder-stone-300 border-none focus:outline-none focus:ring-0 bg-transparent">
+        
+        <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-[#f7ecef]">
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- グループ選択 -->
+            <div class="relative">
+              <select id="todo-group" aria-label="グループ" class="appearance-none bg-[#fdf8f9] hover:bg-[#f8eff1] text-stone-600 text-xs font-medium rounded-lg pl-3 pr-7 py-1.5 border border-[#eddce0] focus:outline-none focus:border-[#d48c99] transition cursor-pointer">
+                <!-- JSで動的生成 -->
+              </select>
+              <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-stone-400">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+              </div>
+            </div>
+
+            <!-- 優先度選択 -->
+            <div class="relative">
+              <select id="todo-priority" aria-label="優先度" class="appearance-none bg-[#fdf8f9] hover:bg-[#f8eff1] text-stone-600 text-xs font-medium rounded-lg pl-3 pr-7 py-1.5 border border-[#eddce0] focus:outline-none focus:border-[#d48c99] transition cursor-pointer">
+                <option value="medium">優先度: 中</option>
+                <option value="high">優先度: 高</option>
+                <option value="low">優先度: 低</option>
+              </select>
+              <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-stone-400">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+              </div>
+            </div>
+
+            <!-- 繰り返し選択 -->
+            <div class="relative">
+              <select id="todo-repeat" aria-label="繰り返し" class="appearance-none bg-[#fdf8f9] hover:bg-[#f8eff1] text-stone-600 text-xs font-medium rounded-lg pl-3 pr-7 py-1.5 border border-[#eddce0] focus:outline-none focus:border-[#d48c99] transition cursor-pointer">
+                <option value="none">繰り返しなし</option>
+                <option value="daily">毎日</option>
+                <option value="weekly">毎週</option>
+                <option value="monthly">毎月</option>
+              </select>
+              <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-stone-400">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+              </div>
+            </div>
+
+            <!-- 期限日選択（iOS未入力時の空欄対策） -->
+            <div class="relative flex items-center">
+              <input type="date" id="todo-due-date" aria-label="期限日"
+                class="ios-datetime-input bg-[#fdf8f9] hover:bg-[#f8eff1] text-stone-600 text-xs font-medium rounded-lg px-2.5 py-1.5 border border-[#eddce0] focus:outline-none focus:border-[#d48c99] transition cursor-pointer min-w-[7.5rem] min-h-[2rem]">
+              <span class="ios-placeholder pointer-events-none absolute inset-0 flex items-center justify-between px-2.5 text-xs font-medium text-stone-500">
+                <span>期限日</span>
+                <svg class="w-3.5 h-3.5 text-stone-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                </svg>
+              </span>
+            </div>
+
+            <!-- 期限時間選択（iOS未入力時の空欄対策） -->
+            <div class="relative flex items-center">
+              <input type="time" id="todo-due-time" aria-label="期限時間"
+                class="ios-datetime-input bg-[#fdf8f9] hover:bg-[#f8eff1] text-stone-600 text-xs font-medium rounded-lg px-2.5 py-1.5 border border-[#eddce0] focus:outline-none focus:border-[#d48c99] transition cursor-pointer min-w-[5.75rem] min-h-[2rem]">
+              <span class="ios-placeholder pointer-events-none absolute inset-0 flex items-center justify-between px-2.5 text-xs font-medium text-stone-500">
+                <span>時間</span>
+                <svg class="w-3.5 h-3.5 text-stone-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+              </span>
+            </div>
+          </div>
+
+          <button type="submit"
+            class="inline-flex items-center gap-1.5 bg-gradient-to-r from-[#dc97a4] to-[#cb7e8d] hover:from-[#d18694] hover:to-[#be6f7e] active:opacity-90 text-white text-sm font-medium px-4 py-2 rounded-xl shadow-sm shadow-[#dc97a4]/40 transition cursor-pointer ml-auto">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+            </svg>
+            追加
+          </button>
+        </div>
+      </div>
+    </form>
+
+    <!-- フィルター＆並び替え＆操作バー -->
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- ステータスフィルター -->
+        <div class="inline-flex p-1 bg-[#f8eff1] rounded-xl border border-[#f0e1e5]" role="tablist">
+          <button type="button" data-filter="all" class="filter-btn active px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer bg-white text-[#b56a78] shadow-sm">
+            すべて
+          </button>
+          <button type="button" data-filter="active" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-stone-500 hover:text-stone-700">
+            未完了
+          </button>
+          <button type="button" data-filter="completed" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-stone-500 hover:text-stone-700">
+            完了
+          </button>
+        </div>
+
+        <!-- 並び替えモード切り替え -->
+        <button type="button" id="sort-toggle-btn" title="並び順を切り替え"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer bg-white text-stone-600 border-[#ebd5da] hover:bg-[#faeff1]">
+          <svg class="w-3.5 h-3.5 text-[#c77988]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"></path>
+          </svg>
+          <span id="sort-label">手動順</span>
         </button>
-        <button id="btn-new-course" class="btn btn-primary" type="button">
-          ＋ 講座を追加
+      </div>
+
+      <div class="flex items-center gap-1.5 ml-auto">
+        <button type="button" id="clear-completed-btn" class="hidden text-xs font-medium text-stone-400 hover:text-[#c76b7c] transition px-2.5 py-1.5 rounded-lg hover:bg-[#faeff1] cursor-pointer">
+          完了済みを削除
         </button>
+
+        <!-- JSONバックアップ書き出し -->
+        <button type="button" id="export-btn" title="JSONファイルとしてバックアップ保存"
+          class="inline-flex items-center gap-1 text-xs font-medium text-stone-500 hover:text-[#b56a78] bg-white hover:bg-[#faeff1] border border-[#ebd5da] px-2.5 py-1.5 rounded-lg transition cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+          </svg>
+          <span>保存</span>
+        </button>
+
+        <!-- JSONバックアップ読み込み -->
+        <button type="button" id="import-btn" title="JSONファイルからデータを復元"
+          class="inline-flex items-center gap-1 text-xs font-medium text-stone-500 hover:text-[#b56a78] bg-white hover:bg-[#faeff1] border border-[#ebd5da] px-2.5 py-1.5 rounded-lg transition cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+          </svg>
+          <span>復元</span>
+        </button>
+        <input type="file" id="import-file-input" accept=".json,application/json" class="hidden">
       </div>
     </div>
-  </header>
 
-  <main class="container">
-    <!-- サマリー＆フィルターバー -->
-    <section class="control-bar">
-      <div class="stats-summary" id="stats-summary"></div>
-      <div class="filter-controls">
-        <select id="sort-select" class="genre-select" aria-label="並び替え">
-          <option value="manual">↕ 手動（自由並び替え）</option>
-          <option value="priority">🔥 優先度が高い順</option>
-          <option value="progress-desc">📈 進捗率が高い順</option>
-          <option value="remain-asc">⏱ 残り時間が少ない順</option>
-          <option value="newest">🆕 新しく追加した順</option>
-        </select>
+    <!-- タスクリスト表示エリア -->
+    <main>
+      <ul id="todo-list" class="space-y-2.5"></ul>
 
-        <select id="genre-filter-select" class="genre-select" aria-label="ジャンルで絞り込み">
-          <option value="all">すべてのジャンル</option>
-        </select>
-
-        <div class="filter-tabs" role="tablist">
-          <button class="tab-btn active" data-filter="all">すべて</button>
-          <button class="tab-btn" data-filter="in-progress">学習中</button>
-          <button class="tab-btn" data-filter="completed">完了済み</button>
+      <!-- 空状態（Empty State） -->
+      <div id="empty-state" class="hidden text-center py-14 px-4 bg-white rounded-2xl border border-dashed border-[#ebd5da]">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-[#faeff1] text-[#d48c99] mb-3">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+          </svg>
         </div>
+        <h3 id="empty-title" class="text-sm font-semibold text-stone-700">タスクがありません</h3>
+        <p id="empty-subtitle" class="text-xs text-stone-400 mt-1">上のフォームから新しいタスクを追加してみましょう</p>
       </div>
-    </section>
+    </main>
+  </div>
 
-    <!-- 講座一覧グリッド -->
-    <section id="course-list" class="course-grid"></section>
-  </main>
-
-  <!-- 講座追加・編集モーダル -->
-  <div id="course-modal" class="modal hidden" aria-hidden="true">
-    <div class="modal-backdrop" data-close-modal="course-modal"></div>
-    <div class="modal-content">
-      <div class="modal-header">
-        <h2 id="course-modal-title">新しい講座を登録</h2>
-        <button class="icon-btn" data-close-modal="course-modal">✕</button>
-      </div>
-      <form id="course-form" class="modal-body">
-        <input type="hidden" id="course-id">
-
-        <div class="form-group">
-          <label for="course-title">講座タイトル <span class="req">*</span></label>
-          <input type="text" id="course-title" placeholder="例: 【2026年最新】Node.js & Express 実践開発" required>
+  <!-- タスク編集モーダル -->
+  <div id="edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-800/30 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#f2e2e5] animate-slide-in">
+      <h2 class="text-lg font-bold text-stone-700 mb-4">タスクを編集</h2>
+      <form id="edit-form" class="space-y-4">
+        <input type="hidden" id="edit-id">
+        <div>
+          <label class="block text-xs font-semibold text-stone-500 mb-1">タスク内容</label>
+          <input type="text" id="edit-text" required class="w-full rounded-xl border border-[#e8d4d9] px-3.5 py-2 text-sm text-stone-700 focus:outline-none focus:border-[#d48c99] focus:ring-2 focus:ring-[#f4d7dd]">
         </div>
-
-        <div class="form-group">
-          <label for="course-url">Udemy URL（任意）</label>
-          <input type="url" id="course-url" placeholder="https://www.udemy.com/course/...">
-        </div>
-
-        <!-- 優先度選択 -->
-        <div class="form-group">
-          <label>優先度</label>
-          <div id="priority-selector" class="priority-selector">
-            <button type="button" class="priority-option" data-priority="high">🔥 高（最優先）</button>
-            <button type="button" class="priority-option selected" data-priority="medium">🌸 中（通常）</button>
-            <button type="button" class="priority-option" data-priority="low">🌿 低（時間がある時）</button>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-stone-500 mb-1">グループ</label>
+            <select id="edit-group" class="w-full rounded-xl border border-[#e8d4d9] px-2.5 py-2 text-sm text-stone-700 focus:outline-none focus:border-[#d48c99] bg-white">
+              <!-- JSで動的生成 -->
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-500 mb-1">優先度</label>
+            <select id="edit-priority" class="w-full rounded-xl border border-[#e8d4d9] px-2.5 py-2 text-sm text-stone-700 focus:outline-none focus:border-[#d48c99] bg-white">
+              <option value="high">高</option>
+              <option value="medium">中</option>
+              <option value="low">低</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-500 mb-1">繰り返し</label>
+            <select id="edit-repeat" class="w-full rounded-xl border border-[#e8d4d9] px-2.5 py-2 text-sm text-stone-700 focus:outline-none focus:border-[#d48c99] bg-white">
+              <option value="none">なし</option>
+              <option value="daily">毎日</option>
+              <option value="weekly">毎週</option>
+              <option value="monthly">毎月</option>
+            </select>
           </div>
         </div>
-
-        <!-- ジャンル（タップ選択式） -->
-        <div class="form-group">
-          <label>ジャンル・技術（タップで選択・複数可）</label>
-          <div id="genre-tag-selector" class="tag-selector"></div>
-          <div class="custom-tag-row">
-            <input type="text" id="custom-genre-input" placeholder="例: Docker, AWS, Figma など...">
-            <button type="button" id="btn-add-genre" class="btn btn-sm btn-outline">追加</button>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-stone-500 mb-1">期限日</label>
+            <div class="relative flex items-center">
+              <input type="date" id="edit-due-date" class="ios-datetime-input w-full rounded-xl border border-[#e8d4d9] px-3 py-2 text-sm text-stone-700 focus:outline-none focus:border-[#d48c99] min-h-[2.375rem]">
+              <span class="ios-placeholder pointer-events-none absolute inset-0 flex items-center justify-between px-3 text-sm text-stone-400">
+                <span>日付を選択</span>
+                <svg class="w-4 h-4 text-stone-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                </svg>
+              </span>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-500 mb-1">期限時間</label>
+            <div class="relative flex items-center">
+              <input type="time" id="edit-due-time" class="ios-datetime-input w-full rounded-xl border border-[#e8d4d9] px-3 py-2 text-sm text-stone-700 focus:outline-none focus:border-[#d48c99] min-h-[2.375rem]">
+              <span class="ios-placeholder pointer-events-none absolute inset-0 flex items-center justify-between px-3 text-sm text-stone-400">
+                <span>時間を選択</span>
+                <svg class="w-4 h-4 text-stone-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+              </span>
+            </div>
           </div>
         </div>
-
-        <!-- 視聴目的（タップ選択式） -->
-        <div class="form-group">
-          <label>視聴目的（タップで選択・複数可）</label>
-          <div id="purpose-tag-selector" class="tag-selector"></div>
-          <div class="custom-tag-row">
-            <input type="text" id="custom-purpose-input" placeholder="自由な目的タグを追加...">
-            <button type="button" id="btn-add-purpose" class="btn btn-sm btn-outline">追加</button>
-          </div>
-        </div>
-
-        <!-- ボリューム設定 -->
-        <div class="form-grid-3">
-          <div class="form-group">
-            <label for="total-hours">総時間（時間）</label>
-            <input type="number" id="total-hours" min="0" step="1" value="10">
-          </div>
-          <div class="form-group">
-            <label for="total-mins">総時間（分）</label>
-            <input type="number" id="total-mins" min="0" max="59" step="1" value="0">
-          </div>
-          <div class="form-group">
-            <label for="total-lectures">総レクチャー数</label>
-            <input type="number" id="total-lectures" min="1" step="1" value="50">
-          </div>
-        </div>
-
-        <!-- セクション自動生成 -->
-        <div class="form-group section-gen-box">
-          <label for="total-sections">総セクション数（自動で「セクション1〜N」を作成）</label>
-          <div class="section-gen-row">
-            <input type="number" id="total-sections" min="0" max="200" placeholder="例: 12">
-            <span class="help-text">※編集時は既存のチェック状態を維持したまま増減できます</span>
-          </div>
-        </div>
-
-        <div class="modal-footer">
-          <button type="button" class="btn btn-outline" data-close-modal="course-modal">キャンセル</button>
-          <button type="submit" class="btn btn-primary">保存する</button>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancel-edit-btn" class="px-4 py-2 rounded-xl text-sm font-medium text-stone-500 hover:bg-[#faeff1] transition cursor-pointer">キャンセル</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-medium bg-[#d48c99] hover:bg-[#c57b88] text-white transition cursor-pointer">保存する</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- 講座詳細・セクション＆メモモーダル -->
-  <div id="detail-modal" class="modal hidden" aria-hidden="true">
-    <div class="modal-backdrop" data-close-modal="detail-modal"></div>
-    <div class="modal-content modal-lg">
-      <div class="modal-header">
-        <h2 id="detail-title">講座詳細</h2>
-        <button class="icon-btn" data-close-modal="detail-modal">✕</button>
+  <!-- グループ管理モーダル -->
+  <div id="group-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-800/30 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#f2e2e5] animate-slide-in">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-bold text-stone-700">グループの管理</h2>
+        <button type="button" id="close-group-modal-btn" class="text-stone-400 hover:text-stone-600 p-1 rounded-lg hover:bg-[#faeff1] cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
       </div>
-      <div class="modal-body" id="detail-body"></div>
-    </div>
-  </div>
 
-  <!-- JSONエクスポート・インポートモーダル -->
-  <div id="data-modal" class="modal hidden" aria-hidden="true">
-    <div class="modal-backdrop" data-close-modal="data-modal"></div>
-    <div class="modal-content">
-      <div class="modal-header">
-        <h2>データのバックアップ・復元 (JSON)</h2>
-        <button class="icon-btn" data-close-modal="data-modal">✕</button>
-      </div>
-      <div class="modal-body data-modal-body">
-        <div class="data-card">
-          <h3>📤 JSONエクスポート</h3>
-          <p>現在の講座データ・進捗・メモをJSONファイルとして保存します。</p>
-          <button id="btn-export-json" class="btn btn-primary" type="button">JSONをダウンロード</button>
+      <!-- 新規グループ追加 -->
+      <form id="add-group-form" class="mb-5 p-3.5 rounded-xl bg-[#fdf8f9] border border-[#f0e1e5]">
+        <label class="block text-xs font-semibold text-stone-500 mb-2">新しいグループを追加</label>
+        <div class="flex gap-2 mb-2.5">
+          <input type="text" id="new-group-name" placeholder="例: 勉強、趣味、旅行..." maxlength="15" required
+            class="flex-1 rounded-xl border border-[#e8d4d9] bg-white px-3 py-1.5 text-sm text-stone-700 focus:outline-none focus:border-[#d48c99]">
+          <button type="submit" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[#d48c99] hover:bg-[#c57b88] text-white transition cursor-pointer shrink-0">
+            追加
+          </button>
         </div>
-
-        <div class="data-card">
-          <h3>📥 JSONインポート</h3>
-          <p>保存したJSONファイルを読み込みます。</p>
-          <div class="import-mode">
-            <label><input type="radio" name="import-mode" value="merge" checked> 既存データに追加・更新（マージ）</label>
-            <label><input type="radio" name="import-mode" value="replace"> すべて上書きして復元</label>
+        <!-- カラー選択 -->
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] text-stone-400">カラー:</span>
+          <div id="color-picker" class="flex items-center gap-1.5">
+            <!-- JSで生成 -->
           </div>
-          <input type="file" id="import-file-input" accept=".json,application/json" class="file-input">
         </div>
+      </form>
+
+      <!-- 既存グループ一覧 -->
+      <div>
+        <label class="block text-xs font-semibold text-stone-500 mb-2">登録済みのグループ</label>
+        <ul id="manage-group-list" class="space-y-1.5 max-h-52 overflow-y-auto pr-1">
+          <!-- JSで生成 -->
+        </ul>
       </div>
     </div>
   </div>
 
-  <div id="toast" class="toast hidden"></div>
+  <!-- 通知トースト -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 bg-stone-800/90 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg transition-opacity">
+    <span id="toast-message"></span>
+  </div>
 
-  <script type="module" src="js/app.js"></script>
+  <!-- 外部JavaScript -->
+  <script src="app.js"></script>
 </body>
 </html>
