@@ -122,9 +122,28 @@ export function renderCourseList(container, courses, statusFilter, genreFilter, 
         <div class="card-top">
           <h3 class="course-title" data-action="detail">${escapeHtml(course.title)}</h3>
           <div class="card-menu">
-            ${course.url ? `<a href="${escapeHtml(course.url)}" target="_blank" rel="noopener" class="icon-btn" title="Udemyを開く">🔗</a>` : ''}
-            <button class="icon-btn" data-action="edit" title="編集">✏️</button>
-            <button class="icon-btn" data-action="delete" title="削除">🗑️</button>
+            ${course.url ? `
+              <a href="${escapeHtml(course.url)}" target="_blank" rel="noopener" class="icon-btn" title="Udemyを開く" aria-label="Udemyを開く">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+                </svg>
+              </a>` : ''}
+            <button class="icon-btn" data-action="edit" title="編集" aria-label="編集">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                <path d="m15 5 4 4"/>
+              </svg>
+            </button>
+            <button class="icon-btn" data-action="delete" title="削除" aria-label="削除">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 6h18"/>
+                <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                <line x1="10" x2="10" y1="11" y2="17"/>
+                <line x1="14" x2="14" y1="11" y2="17"/>
+              </svg>
+            </button>
           </div>
         </div>
 
