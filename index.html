@@ -122,6 +122,26 @@
           </div>
         </div>
 
+        <!-- 現在の視聴進捗修正（編集時のみ表示） -->
+        <div id="watched-edit-box" class="form-group section-gen-box" style="display:none;">
+          <label>📝 現在の学習進捗（誤入力の直接修正用）</label>
+          <div class="form-grid-3">
+            <div class="form-group">
+              <label for="watched-hours">視聴済み（時間）</label>
+              <input type="number" id="watched-hours" min="0" step="1" value="0">
+            </div>
+            <div class="form-group">
+              <label for="watched-mins">視聴済み（分）</label>
+              <input type="number" id="watched-mins" min="0" max="59" step="1" value="0">
+            </div>
+            <div class="form-group">
+              <label for="watched-lectures">視聴済み本数</label>
+              <input type="number" id="watched-lectures" min="0" step="1" value="0">
+            </div>
+          </div>
+          <span class="help-text">※間違えて多く記録してしまった場合はここで数値を直接書き換えられます</span>
+        </div>
+
         <!-- セクション自動生成 -->
         <div class="form-group section-gen-box">
           <label for="total-sections">総セクション数（自動で「セクション1〜N」を作成）</label>

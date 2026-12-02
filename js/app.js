@@ -39,6 +39,7 @@ const courseForm = document.getElementById('course-form');
 const prioritySelectorEl = document.getElementById('priority-selector');
 const genreSelectorEl = document.getElementById('genre-tag-selector');
 const purposeSelectorEl = document.getElementById('purpose-tag-selector');
+const watchedEditBoxEl = document.getElementById('watched-edit-box');
 
 function updatePrioritySelectorUI() {
   prioritySelectorEl.querySelectorAll('.priority-option').forEach(btn => {
@@ -109,6 +110,7 @@ document.getElementById('btn-new-course').addEventListener('click', () => {
   document.getElementById('total-mins').value = 0;
   document.getElementById('total-lectures').value = 30;
   document.getElementById('total-sections').value = '';
+  watchedEditBoxEl.style.display = 'none';
   selectedPriority = 'medium';
   selectedGenres = [];
   selectedPurposes = [];
@@ -218,8 +220,8 @@ courseForm.addEventListener('submit', e => {
   const id = document.getElementById('course-id').value;
   const title = document.getElementById('course-title').value.trim();
   const url = document.getElementById('course-url').value.trim();
-  const hours = Number(document.getElementById('total-hours').value) || 0;
-  const mins = Number(document.getElementById('total-mins').value) || 0;
+  const hours = Math.max(0, Number(document.getElementById('total-hours').value) || 0);
+  const mins = Math.max(0, Number(document.getElementById('total-mins').value) || 0);
   const totalMinutes = hours * 60 + mins;
   const totalLectures = Math.max(1, Number(document.getElementById('total-lectures').value) || 1);
   const sectionCountInput = document.getElementById('total-sections').value;
@@ -232,6 +234,15 @@ courseForm.addEventListener('submit', e => {
         ? buildSections(sectionCountInput, existing.sections)
         : existing.sections;
 
+      // 編集画面で直接入力された視聴済み時間・本数を反映
+      const watchedHours = Math.max(0, Number(document.getElementById('watched-hours').value) || 0);
+      const watchedMins = Math.max(0, Number(document.getElementById('watched-mins').value) || 0);
+      const rawWatchedMinutes = watchedHours * 60 + watchedMins;
+      const rawWatchedLectures = Math.max(0, Number(document.getElementById('watched-lectures').value) || 0);
+
+      const watchedMinutes = totalMinutes > 0 ? Math.min(totalMinutes, rawWatchedMinutes) : rawWatchedMinutes;
+      const watchedLectures = Math.min(totalLectures, rawWatchedLectures);
+
       courses[idx] = {
         ...existing,
         title,
@@ -240,12 +251,14 @@ courseForm.addEventListener('submit', e => {
         genres: [...selectedGenres],
         purposes: [...selectedPurposes],
         totalMinutes,
+        watchedMinutes,
         totalLectures,
+        watchedLectures,
         sections: nextSections,
         updatedAt: Date.now()
       };
     }
-    showToast('講座情報を更新しました');
+    showToast('講座情報と進捗を更新しました');
   } else {
     const now = Date.now();
     const newCourse = {
@@ -341,6 +354,13 @@ courseListEl.addEventListener('click', e => {
     document.getElementById('total-hours').value = Math.floor(course.totalMinutes / 60);
     document.getElementById('total-mins').value = course.totalMinutes % 60;
     document.getElementById('total-lectures').value = course.totalLectures;
+
+    // 現在の進捗欄を表示し、現在の視聴済み時間・本数をセット
+    watchedEditBoxEl.style.display = 'flex';
+    document.getElementById('watched-hours').value = Math.floor(course.watchedMinutes / 60);
+    document.getElementById('watched-mins').value = course.watchedMinutes % 60;
+    document.getElementById('watched-lectures').value = course.watchedLectures;
+
     document.getElementById('total-sections').value = course.sections.length || '';
     selectedPriority = course.priority || 'medium';
     selectedGenres = [...(course.genres || [])];
